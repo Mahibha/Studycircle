@@ -142,7 +142,7 @@ export default function App() {
         const elapsed = Math.floor((Date.now() - sessionStartRef.current) / 1000);
         await updateDoc(doc(db, "studySessions", activeSessionId), { durationSeconds: elapsed, updatedAt: serverTimestamp() });
       } catch (error) {
-        setMessage("Study time save nahi hua: " + error.message);
+        setMessage("Study time not saved: " + error.message);
       }
     }, 15000);
     return () => clearInterval(saveTimer);
@@ -247,19 +247,19 @@ export default function App() {
     setMessage("");
     try {
       const inviteSnap = await getDoc(doc(db, "groupInvites", code));
-      if (!inviteSnap.exists()) throw new Error("Invite code galat hai ya expire ho chuka hai.");
+      if (!inviteSnap.exists()) throw new Error("Invite code is incorrect or expire.");
       const groupId = inviteSnap.data().groupId;
       const groupRef = doc(db, "groups", groupId);
       const groupSnap = await getDoc(groupRef);
-      if (!groupSnap.exists()) throw new Error("Ye group ab available nahi hai.");
+      if (!groupSnap.exists()) throw new Error("this group is no longer avainlable.");
       const memberIds = groupSnap.data().members || [];
       if (!memberIds.includes(user.uid)) await updateDoc(groupRef, { members: arrayUnion(user.uid) });
       setSelected({ id: groupId, ...groupSnap.data(), members: [...new Set([...memberIds, user.uid])] });
       setInviteCode("");
       setPage("group");
-      setMessage("Group successfully join ho gaya!");
+      setMessage("The group was not joined");
     } catch (error) {
-      setMessage("Group join nahi hua: " + error.message);
+      setMessage("The group was not joined: " + error.message);
     } finally {
       setJoining(false);
     }
@@ -279,7 +279,7 @@ export default function App() {
       setRunning(true);
       return true;
     } catch (error) {
-      setMessage("Study session start nahi hua: " + error.message);
+      setMessage("The study session has not started: " + error.message);
       return false;
     }
   };
@@ -293,7 +293,7 @@ export default function App() {
         durationSeconds: elapsed, status: "paused", updatedAt: serverTimestamp()
       });
     } catch (error) {
-      setMessage("Study session save nahi hua: " + error.message);
+      setMessage("The study sessin has not saved.: " + error.message);
     }
   };
 
@@ -306,7 +306,7 @@ export default function App() {
           durationSeconds: elapsed, status: "completed", endedAt: serverTimestamp(), updatedAt: serverTimestamp()
         });
       } catch (error) {
-        setMessage("Study session save nahi hua: " + error.message);
+        setMessage("The study session was not saved: " + error.message);
       }
     }
     setActiveSessionId(null);
@@ -322,8 +322,8 @@ export default function App() {
       if (videoRef.current) videoRef.current.srcObject = stream;
       return stream;
     } catch {
-      setCameraError("Camera permission nahi mili. Browser settings check karo.");
-      throw new Error("Camera permission nahi mili.");
+      setCameraError("Camera permission not granted. cheack Browser settings.");
+      throw new Error("Camera permission not granted.");
     }
   };
 
@@ -348,7 +348,7 @@ export default function App() {
         if (leaveRoomRef.current?.setCameraEnabled) await leaveRoomRef.current.setCameraEnabled(true);
       }
     } catch (error) {
-      setCameraError("Camera change nahi ho paya: " + (error.message || "Dobara try karo."));
+      setCameraError("Camera not changed: " + (error.message || "Dobara try karo."));
     }
   };
 
@@ -372,7 +372,7 @@ export default function App() {
       setCameraOn(true);
       if (videoRef.current) videoRef.current.srcObject = nextStream;
     } catch (error) {
-      setCameraError("Camera switch nahi hua. Dobara try karo: " + (error.message || "Camera unavailable"));
+      setCameraError("Camera not switched. try again.: " + (error.message || "Camera unavailable"));
       streamRef.current = null;
       setCameraOn(false);
     }
@@ -399,10 +399,10 @@ export default function App() {
       );
       leaveRoomRef.current = leave;
       if (!running && !activeSessionId) await startStudy();
-      setMessage("Tum Live Study Room mein aa gaye ho. Study timer bhi start ho gaya.");
+      setMessage("you have entered live study room. The study timer has also started.");
     } catch (error) {
       stopCamera();
-      setMessage("Live session join nahi hua: " + error.message);
+      setMessage("Live session not started: " + error.message);
     } finally {
       setJoiningLive(false);
     }
@@ -430,10 +430,10 @@ export default function App() {
       );
       leaveRoomRef.current = leave;
       if (!running && !activeSessionId) await startStudy();
-      setMessage("Live Study Session shuru ho gaya! Study timer bhi start ho gaya.");
+      setMessage("Live Study Session has started! Study timer has also started.");
     } catch (error) {
       stopCamera();
-      setMessage("Live session start nahi hua: " + error.message);
+      setMessage("Live session start not starded: " + error.message);
     } finally {
       setJoiningLive(false);
     }
@@ -450,23 +450,23 @@ export default function App() {
         setLiveMembers);
       leaveRoomRef.current = leave;
       if (!running && !activeSessionId) await startStudy();
-      setMessage("Public Live Session shuru ho gaya. Ab sabhi logged-in users ise dekh sakte hain.");
-    } catch (error) { stopCamera(); setMessage("Public session start nahi hua: " + error.message); }
+      setMessage("Public Live Session has started.");
+    } catch (error) { stopCamera(); setMessage("Public session not started: " + error.message); }
     finally { setJoiningLive(false); }
   };
 
   const leaveGroup = async (group) => {
-    if (!window.confirm(`Kya aap '${group.name}' group chhodna chahte hain?`)) return;
+    if (!window.confirm(`Do you '${group.name}' whant to leave the group?`)) return;
     try {
       if (isInLiveRoom && selected?.id === group.id) await leaveLiveRoom();
       await updateDoc(doc(db, "groups", group.id), { members: arrayRemove(user.uid) });
       if (selected?.id === group.id) { setSelected(null); setPage("groups"); }
-      setMessage("Aap group se leave ho gaye.");
-    } catch (error) { setMessage("Group leave nahi hua: " + error.message); }
+      setMessage("you have left tha group.");
+    } catch (error) { setMessage("Group not left: " + error.message); }
   };
 
   const deleteGroup = async (group) => {
-    if (!window.confirm(`'${group.name}' group ko permanently delete karna hai?`)) return;
+    if (!window.confirm(`'${group.name}' Do you want to permanently delet the group`)) return;
     try {
       if (isInLiveRoom && selected?.id === group.id) await leaveLiveRoom();
       if (group.code) await deleteDoc(doc(db, "groupInvites", group.code));
@@ -474,7 +474,7 @@ export default function App() {
       await deleteDoc(doc(db, "groups", group.id));
       if (selected?.id === group.id) { setSelected(null); setPage("groups"); }
       setMessage("Group delete ho gaya.");
-    } catch (error) { setMessage("Group delete nahi hua: " + error.message); }
+    } catch (error) { setMessage("Group not deleted: " + error.message); }
   };
 
   const leaveLiveRoom = async () => {
@@ -483,14 +483,14 @@ export default function App() {
       try {
         await leaveRoomRef.current();
       } catch (error) {
-        setMessage("Room leave nahi hua: " + error.message);
+        setMessage("Room not leaved: " + error.message);
       }
       leaveRoomRef.current = null;
     }
     setRemoteStreams({});
     setLiveMembers([]);
     stopCamera();
-    setMessage("Live session band ho gaya.");
+    setMessage("Live session was ended.");
   };
 
   const logout = async () => {
